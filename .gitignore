@@ -1,0 +1,4 @@
+.DS_Store
+.venv/
+.ppt_assets/
+node_modules/
