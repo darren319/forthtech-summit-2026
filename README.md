@@ -24,5 +24,4 @@ python3 -m http.server 4173
 ## 設計方向
 
 - 以 ForthTech 官網的黑白高對比與藍紫主色為基礎
-- 參考 LiquidityTech 峰會頁的一頁式資訊編排
 - 將 PPT 的合作機構、活動花絮與議程轉為適合網頁瀏覽的結構
