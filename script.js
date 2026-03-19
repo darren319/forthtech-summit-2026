@@ -2,7 +2,11 @@ document.documentElement.classList.add("js");
 
 const summitDate = new Date("2026-04-19T13:00:00+08:00");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const languageStorageKey = "forthtech-language";
 
+const htmlEl = document.documentElement;
+const titleEl = document.querySelector("title");
+const metaDescriptionEl = document.querySelector('meta[name="description"]');
 const header = document.querySelector("[data-header]");
 const navToggle = document.querySelector("[data-nav-toggle]");
 const nav = document.querySelector("[data-nav]");
@@ -11,6 +15,8 @@ const navLinks = [...document.querySelectorAll(".site-nav a")];
 const sections = [...document.querySelectorAll("main section[id]")];
 const parallaxItems = reduceMotion ? [] : [...document.querySelectorAll("[data-parallax]")];
 const progressBar = document.querySelector("[data-scroll-progress]");
+const languageButtons = [...document.querySelectorAll("[data-lang-button]")];
+const languageNodes = [...document.querySelectorAll("[data-zh], [data-zh-html]")];
 
 const countdownEls = {
   days: document.querySelector("[data-days]"),
@@ -18,6 +24,23 @@ const countdownEls = {
   minutes: document.querySelector("[data-minutes]"),
   seconds: document.querySelector("[data-seconds]"),
 };
+
+languageNodes.forEach((node) => {
+  if (node.dataset.zhHtml !== undefined) {
+    node.dataset.enHtml = node.innerHTML.trim();
+    return;
+  }
+
+  node.dataset.en = node.textContent.trim();
+});
+
+if (titleEl) {
+  titleEl.dataset.en = titleEl.textContent.trim();
+}
+
+if (metaDescriptionEl) {
+  metaDescriptionEl.dataset.enContent = metaDescriptionEl.getAttribute("content") || "";
+}
 
 function pad(value) {
   return String(value).padStart(2, "0");
@@ -100,6 +123,47 @@ function toggleMenu(forceOpen) {
   navToggle.setAttribute("aria-expanded", String(isOpen));
 }
 
+function applyLanguage(lang) {
+  const nextLang = lang === "zh" ? "zh" : "en";
+
+  htmlEl.lang = nextLang === "zh" ? "zh-Hant" : "en";
+  htmlEl.dataset.uiLang = nextLang;
+
+  languageNodes.forEach((node) => {
+    if (nextLang === "zh") {
+      if (node.dataset.zhHtml !== undefined) {
+        node.innerHTML = node.dataset.zhHtml;
+      } else {
+        node.textContent = node.dataset.zh;
+      }
+      return;
+    }
+
+    if (node.dataset.enHtml !== undefined) {
+      node.innerHTML = node.dataset.enHtml;
+    } else {
+      node.textContent = node.dataset.en;
+    }
+  });
+
+  if (titleEl) {
+    titleEl.textContent = nextLang === "zh" ? titleEl.dataset.zh : titleEl.dataset.en;
+  }
+
+  if (metaDescriptionEl) {
+    metaDescriptionEl.setAttribute(
+      "content",
+      nextLang === "zh" ? metaDescriptionEl.dataset.zhContent : metaDescriptionEl.dataset.enContent,
+    );
+  }
+
+  languageButtons.forEach((button) => {
+    const isActive = button.dataset.langButton === nextLang;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
 if (navToggle && nav) {
   navToggle.addEventListener("click", () => toggleMenu());
 
@@ -107,6 +171,14 @@ if (navToggle && nav) {
     link.addEventListener("click", () => toggleMenu(false));
   });
 }
+
+languageButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const lang = button.dataset.langButton === "zh" ? "zh" : "en";
+    applyLanguage(lang);
+    window.localStorage.setItem(languageStorageKey, lang);
+  });
+});
 
 revealItems.forEach((item, index) => {
   item.style.setProperty("--reveal-delay", `${(index % 5) * 70}ms`);
@@ -144,6 +216,8 @@ function requestScrollUpdate() {
   window.requestAnimationFrame(updateScrollEffects);
 }
 
+const savedLanguage = window.localStorage.getItem(languageStorageKey);
+applyLanguage(savedLanguage === "zh" ? "zh" : "en");
 updateCountdown();
 updateScrollEffects();
 setInterval(updateCountdown, 1000);
